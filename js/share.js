@@ -90,23 +90,26 @@ export async function downloadOriginalPhoto(photo, toastFn) {
     toastFn?.(`Downloading ${filename}...`);
   }
 
-  // If same-origin or CORS-enabled direct URL, trigger a clean blob download
+  // Try CORS blob download first so cross-origin raw URLs save directly instead of opening a tab
   try {
-    const isSameOrigin = new URL(targetUrl, window.location.href).origin === window.location.origin;
-    if (isSameOrigin) {
+    const resp = await fetch(targetUrl, { mode: "cors" });
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = targetUrl;
+      a.href = blobUrl;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
       return;
     }
   } catch {
-    // ignore URL parse issues
+    // Fall back to direct anchor link (e.g. Google Drive or non-CORS host)
   }
 
-  // External host (e.g. Google Drive direct download URL)
+  // Fallback for non-CORS external hosts
   const a = document.createElement("a");
   a.href = targetUrl;
   a.target = "_blank";
