@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.mp4
+*.mov
+*.MTS
+*.ese
+*.ewc2
+__pycache__/
+*.pyc
+.env

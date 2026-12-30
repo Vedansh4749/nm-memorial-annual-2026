@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>N.M. Memorial H.S. School — Annual Function 2026</title>
+  <meta name="description" content="N.M. Memorial H.S. School Annual Function 2026 — Pictures & Videos." />
+  <meta name="theme-color" content="#f8fafc" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Clean Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-row">
+      <button id="brandHomeBtn" class="brand" type="button" aria-label="Go to Home">
+        <div class="brand-mark">NM</div>
+        <div class="brand-text">
+          <span class="brand-title">N.M. Memorial H.S. School</span>
+          <span class="brand-sub">Annual Function 2026</span>
+        </div>
+      </button>
+
+      <div id="topbarNav" class="topbar-nav" hidden>
+        <button class="mini-tab" data-go="pictures" type="button">Pictures</button>
+        <button class="mini-tab" data-go="videos" type="button">Videos</button>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="searchWrap" class="search-box" hidden>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="globalSearch" class="search-input" type="search" placeholder="Search..." autocomplete="off" />
+        </div>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch Light or Dark Theme" title="Light / Dark Theme"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================
+       FRONT PAGE (HOME)
+       =================================================== -->
+  <main id="view-home" class="view active">
+    <section class="home-screen">
+      <div class="home-card">
+        <div class="school-emblem" aria-hidden="true">NM</div>
+        <div class="home-pill">Annual Function 2026</div>
+        <h1 class="home-title">N.M. Memorial H.S. School</h1>
+        <p class="home-subtitle">Select Pictures or Videos to view, download, and share</p>
+
+        <div class="home-tiles">
+          <button id="goPicturesTile" class="tile-btn tile-pictures" type="button">
+            <div class="tile-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </div>
+            <div class="tile-copy">
+              <span class="tile-name">Pictures</span>
+              <span id="homePhotoCount" class="tile-meta">942 Photos · Download &amp; Share</span>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">›</span>
+          </button>
+
+          <button id="goVideosTile" class="tile-btn tile-videos" type="button">
+            <div class="tile-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.12-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>
+            </div>
+            <div class="tile-copy">
+              <span class="tile-name">Videos</span>
+              <span id="homeVideoCount" class="tile-meta">23 Stage Performances · HD</span>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================
+       VIDEOS VIEW (YouTube-Style In-Frame 144p–1440p Dial)
+       =================================================== -->
+  <section id="view-videos" class="view container page-pad" aria-label="Videos">
+    <div id="videoChips" class="chips"></div>
+
+    <div class="yt-layout">
+      <div class="player-box">
+        <div id="videoStage" class="video-stage">
+          <!-- Populated dynamically with either YouTube iframe or custom HTML5 YT-style player -->
+        </div>
+        <div class="player-info">
+          <h2 id="videoMainTitle" class="video-title">Select a performance</h2>
+          <div class="video-actions-row">
+            <span id="videoCatBadge" class="cat-badge">Performance</span>
+            <div class="video-actions">
+              <a id="videoDownloadBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Download</a>
+              <button id="videoShareWa" class="btn btn-wa" type="button">WhatsApp</button>
+              <button id="videoShareCopy" class="btn" type="button">Copy Link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="playlist-box" aria-label="All Videos">
+        <div class="playlist-head">All Performances</div>
+        <div id="playlistList" class="playlist-items"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       PICTURES VIEW
+       =================================================== -->
+  <section id="view-pictures" class="view container page-pad" aria-label="Pictures">
+    <div class="mobile-search">
+      <div class="search-box">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="mobileSearch" class="search-input" type="search" placeholder="Search photos..." autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="photos-top-bar">
+      <span id="photoCountLabel" class="photos-status">942 Pictures</span>
+    </div>
+
+    <div id="faceBanner" class="face-banner">
+      <strong id="faceBannerText">Matching Pictures</strong>
+      <button id="clearFaceFilter" class="btn" type="button">Show All</button>
+    </div>
+
+    <div id="photoGrid" class="photo-grid"></div>
+    <div id="loadMoreSentinel" class="load-sentinel"></div>
+  </section>
+
+  <!-- Floating Bottom-Right Camera Button (Pictures view only) -->
+  <button id="cameraFab" class="camera-fab" type="button" aria-label="Find my photo using camera">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <span>Find Me</span>
+  </button>
+
+  <!-- Full-Screen Photo Viewer -->
+  <dialog id="lightboxDialog" class="lightbox" aria-label="Full Quality Picture">
+    <div class="lb-top">
+      <span id="lbCounter" class="lb-counter">1 / 942</span>
+      <button id="lbClose" class="lb-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="lbStage" class="lb-stage">
+      <button id="lbPrev" class="lb-nav lb-prev" type="button" aria-label="Previous">‹</button>
+      <img id="lbImage" src="" alt="Annual Function Picture" />
+      <button id="lbNext" class="lb-nav lb-next" type="button" aria-label="Next">›</button>
+    </div>
+    <div class="lb-bottom">
+      <button id="lbDownload" class="btn btn-primary" type="button">Download Original</button>
+      <button id="lbWa" class="btn btn-wa" type="button">WhatsApp</button>
+      <button id="lbIg" class="btn btn-ig" type="button">Instagram</button>
+      <button id="lbCopy" class="btn" type="button">Copy Link</button>
+    </div>
+  </dialog>
+
+  <!-- Camera Face-Match Modal -->
+  <dialog id="faceModal" class="face-modal" aria-label="Find My Photo Camera">
+    <div class="fm-head">
+      <h3>Find My Photo</h3>
+      <button id="closeFaceModal" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="fm-body">
+      <div class="camera-box">
+        <video id="cameraVideo" autoplay playsinline muted class="mirrored"></video>
+        <canvas id="snapCanvas" style="display:none;"></canvas>
+        <div class="face-oval" aria-hidden="true"></div>
+        <div id="cameraPlaceholder" class="camera-placeholder" style="display:none;">
+          Camera off hai. Neeche "Choose Photo" se apni selfie select karein.
+        </div>
+      </div>
+
+      <div class="fm-actions">
+        <button id="captureSelfieBtn" class="btn btn-primary" type="button">Take Photo</button>
+        <button id="flipCameraBtn" class="btn" type="button">Flip</button>
+        <label class="btn" for="selfieUploadInput">Choose Photo</label>
+        <input id="selfieUploadInput" type="file" accept="image/*" hidden />
+      </div>
+
+      <div id="fmStatus" class="fm-status">Circle me face rakhein aur "Take Photo" dabayein.</div>
+    </div>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
