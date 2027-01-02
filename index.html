@@ -2,10 +2,12 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>N.M. Memorial H.S. School — Annual Function 2026</title>
-  <meta name="description" content="N.M. Memorial H.S. School Annual Function 2026 — Pictures & Videos." />
+  <meta name="description" content="N.M. Memorial H.S. School Annual Function 2026 — Official Pictures & Videos." />
   <meta name="theme-color" content="#f8fafc" />
+  <link rel="icon" type="image/png" href="assets/logo-192.png" />
+  <link rel="apple-touch-icon" href="assets/logo-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -16,24 +18,32 @@
   <header class="topbar">
     <div class="container topbar-row">
       <button id="brandHomeBtn" class="brand" type="button" aria-label="Go to Home">
-        <div class="brand-mark">NM</div>
+        <img class="brand-logo" src="assets/logo.jpg" alt="N.M. Memorial H.S. School Logo" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-title">N.M. Memorial H.S. School</span>
           <span class="brand-sub">Annual Function 2026</span>
         </div>
       </button>
 
-      <div id="topbarNav" class="topbar-nav" hidden>
+      <div id="topbarNavDesktop" class="topbar-nav desktop-only" hidden>
         <button class="mini-tab" data-go="pictures" type="button">Pictures</button>
         <button class="mini-tab" data-go="videos" type="button">Videos</button>
       </div>
 
       <div class="topbar-actions">
-        <div id="searchWrap" class="search-box" hidden>
+        <div id="searchWrap" class="search-box desktop-only" hidden>
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="globalSearch" class="search-input" type="search" placeholder="Search..." autocomplete="off" />
         </div>
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch Light or Dark Theme" title="Light / Dark Theme"></button>
+      </div>
+    </div>
+
+    <!-- Clean Mobile Tab Row (Shown only inside Pictures/Videos so header never crowds) -->
+    <div id="topbarNavMobile" class="container mobile-tabs-row" hidden>
+      <div class="topbar-nav mobile-full">
+        <button class="mini-tab" data-go="pictures" type="button">Pictures</button>
+        <button class="mini-tab" data-go="videos" type="button">Videos</button>
       </div>
     </div>
   </header>
@@ -44,7 +54,9 @@
   <main id="view-home" class="view active">
     <section class="home-screen">
       <div class="home-card">
-        <div class="school-emblem" aria-hidden="true">NM</div>
+        <div class="school-logo-wrap">
+          <img class="school-emblem-img" src="assets/logo.jpg" alt="N.M. Memorial H.S. School Logo" width="112" height="112" />
+        </div>
         <div class="home-pill">Annual Function 2026</div>
         <h1 class="home-title">N.M. Memorial H.S. School</h1>
         <p class="home-subtitle">Select Pictures or Videos to view, download, and share</p>
@@ -56,7 +68,7 @@
             </div>
             <div class="tile-copy">
               <span class="tile-name">Pictures</span>
-              <span id="homePhotoCount" class="tile-meta">942 Photos · Download &amp; Share</span>
+              <span id="homePhotoCount" class="tile-meta">942 Photos · Original Quality</span>
             </div>
             <span class="tile-arrow" aria-hidden="true">›</span>
           </button>
@@ -67,7 +79,7 @@
             </div>
             <div class="tile-copy">
               <span class="tile-name">Videos</span>
-              <span id="homeVideoCount" class="tile-meta">23 Stage Performances · HD</span>
+              <span id="homeVideoCount" class="tile-meta">23 Stage Performances</span>
             </div>
             <span class="tile-arrow" aria-hidden="true">›</span>
           </button>
@@ -77,16 +89,14 @@
   </main>
 
   <!-- ===================================================
-       VIDEOS VIEW (YouTube-Style In-Frame 144p–1440p Dial)
+       VIDEOS VIEW
        =================================================== -->
   <section id="view-videos" class="view container page-pad" aria-label="Videos">
     <div id="videoChips" class="chips"></div>
 
     <div class="yt-layout">
       <div class="player-box">
-        <div id="videoStage" class="video-stage">
-          <!-- Populated dynamically with either YouTube iframe or custom HTML5 YT-style player -->
-        </div>
+        <div id="videoStage" class="video-stage"></div>
         <div class="player-info">
           <h2 id="videoMainTitle" class="video-title">Select a performance</h2>
           <div class="video-actions-row">
@@ -111,15 +121,14 @@
        PICTURES VIEW
        =================================================== -->
   <section id="view-pictures" class="view container page-pad" aria-label="Pictures">
-    <div class="mobile-search">
-      <div class="search-box">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="mobileSearch" class="search-input" type="search" placeholder="Search photos..." autocomplete="off" />
-      </div>
-    </div>
-
     <div class="photos-top-bar">
       <span id="photoCountLabel" class="photos-status">942 Pictures</span>
+      <div class="mobile-search-inline">
+        <div class="search-box">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="mobileSearch" class="search-input" type="search" placeholder="Search photo..." autocomplete="off" />
+        </div>
+      </div>
     </div>
 
     <div id="faceBanner" class="face-banner">
@@ -137,22 +146,75 @@
     <span>Find Me</span>
   </button>
 
-  <!-- Full-Screen Photo Viewer -->
+  <!-- Full-Screen Photo Viewer (Image-only Pinch Zoom + Pan) -->
   <dialog id="lightboxDialog" class="lightbox" aria-label="Full Quality Picture">
     <div class="lb-top">
-      <span id="lbCounter" class="lb-counter">1 / 942</span>
-      <button id="lbClose" class="lb-close" type="button" aria-label="Close">✕</button>
+      <div class="lb-top-left">
+        <span id="lbCounter" class="lb-counter">1 / 942</span>
+        <span id="lbQualityBadge" class="lb-q-badge">Preview</span>
+      </div>
+      <div class="lb-top-right">
+        <button id="lbZoomReset" class="lb-reset-btn" type="button" hidden>Reset Zoom</button>
+        <button id="lbClose" class="lb-close" type="button" aria-label="Close">✕</button>
+      </div>
     </div>
     <div id="lbStage" class="lb-stage">
       <button id="lbPrev" class="lb-nav lb-prev" type="button" aria-label="Previous">‹</button>
-      <img id="lbImage" src="" alt="Annual Function Picture" />
+      <img id="lbImage" src="" alt="Annual Function Picture" draggable="false" />
       <button id="lbNext" class="lb-nav lb-next" type="button" aria-label="Next">›</button>
+      <div id="lbHint" class="lb-hint">Pinch or double-tap to zoom</div>
     </div>
     <div class="lb-bottom">
       <button id="lbDownload" class="btn btn-primary" type="button">Download Original</button>
-      <button id="lbWa" class="btn btn-wa" type="button">WhatsApp</button>
-      <button id="lbIg" class="btn btn-ig" type="button">Instagram</button>
-      <button id="lbCopy" class="btn" type="button">Copy Link</button>
+      <button id="lbShareOpen" class="btn lb-share-btn" type="button">Share</button>
+    </div>
+  </dialog>
+
+  <!-- Clean Bottom-Sheet Share Menu -->
+  <dialog id="shareSheet" class="bottom-sheet" aria-label="Share Picture">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h3>Share Picture</h3>
+        <button id="closeShareSheet" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-grid">
+        <button id="sheetWa" class="sheet-opt wa" type="button">
+          <span class="sheet-opt-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.1c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.15.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/></svg>
+          </span>
+          <span>WhatsApp</span>
+        </button>
+        <button id="sheetIg" class="sheet-opt ig" type="button">
+          <span class="sheet-opt-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </span>
+          <span>Instagram</span>
+        </button>
+        <button id="sheetCopy" class="sheet-opt" type="button">
+          <span class="sheet-opt-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <span>Copy Link</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- iPhone / iPad One-Tap Save to Photos Sheet -->
+  <dialog id="iosSaveDialog" class="bottom-sheet" aria-label="Save Original Photo">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h3>Save to iPhone Photos</h3>
+        <button id="closeIosSave" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="ios-save-body">
+        <img id="iosSavePreview" src="" alt="Original Photo" class="ios-save-preview" />
+        <p class="ios-save-tip">Neeche <strong>Save to Photos</strong> dabayein — ya photo par ungli dabaye rakh kar <strong>"Add to Photos"</strong> chunein.</p>
+        <div class="ios-save-actions">
+          <button id="iosSaveBtn" class="btn btn-primary" type="button">Save to Photos</button>
+          <a id="iosOpenOriginal" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open Full Image</a>
+        </div>
+      </div>
     </div>
   </dialog>
 

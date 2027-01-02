@@ -22,9 +22,7 @@ const ICONS = {
   mute: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
   fullscreen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
   download: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
-  whatsapp: `<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.1c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.15.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/></svg>`,
-  instagram: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
-  link: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`
+  share: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`
 };
 
 const QUALITY_LEVELS = [
@@ -39,7 +37,7 @@ const QUALITY_LEVELS = [
 ];
 
 const state = {
-  view: "home", // "home" | "videos" | "pictures"
+  view: "home",
   search: "",
   videoCategory: "All",
   videos: [],
@@ -52,13 +50,33 @@ const state = {
   faceMatches: null,
 
   lightboxIndex: -1,
-  lightboxZoomed: false,
+  activeSharePhoto: null,
+  iosCachedSave: null, // { file, blobUrl, targetUrl, filename }
 
   cameraStream: null,
   facingMode: "user",
 
+  scrollYBeforeModal: 0,
   lastBackPressAt: 0,
   suppressNextPop: false
+};
+
+// Lightbox image-only zoom/pan state (never zooms the background!)
+const zoom = {
+  scale: 1,
+  tx: 0,
+  ty: 0,
+  pinchStartDist: 0,
+  pinchStartScale: 1,
+  panStartX: 0,
+  panStartY: 0,
+  panOriginX: 0,
+  panOriginY: 0,
+  swipeStartX: 0,
+  swipeStartY: 0,
+  isPanning: false,
+  isSwiping: false,
+  lastTapAt: 0
 };
 
 let loadObserver = null;
@@ -73,7 +91,21 @@ function showToast(message) {
   el.className = "toast";
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 2300);
+  setTimeout(() => el.remove(), 2500);
+}
+
+function lockBodyScroll() {
+  if (document.body.classList.contains("modal-open")) return;
+  state.scrollYBeforeModal = window.scrollY || 0;
+  document.body.style.top = `-${state.scrollYBeforeModal}px`;
+  document.body.classList.add("modal-open");
+}
+
+function unlockBodyScroll() {
+  if (!document.body.classList.contains("modal-open")) return;
+  document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  window.scrollTo(0, state.scrollYBeforeModal);
 }
 
 /* =========================================================
@@ -87,7 +119,8 @@ function setView(viewName, pushHistory = true) {
   });
 
   const isHome = viewName === "home";
-  $("#topbarNav").hidden = isHome;
+  $("#topbarNavDesktop").hidden = isHome;
+  $("#topbarNavMobile").hidden = isHome;
   $("#searchWrap").hidden = isHome;
 
   $$(".mini-tab").forEach((btn) => {
@@ -120,9 +153,24 @@ function initDoubleBackGuard() {
       return;
     }
 
+    const shareDlg = $("#shareSheet");
+    if (shareDlg && shareDlg.open) {
+      shareDlg.close();
+      window.history.pushState({ nmGuard: true }, "");
+      return;
+    }
+
+    const iosDlg = $("#iosSaveDialog");
+    if (iosDlg && iosDlg.open) {
+      iosDlg.close();
+      window.history.pushState({ nmGuard: true }, "");
+      return;
+    }
+
     const lb = $("#lightboxDialog");
     if (lb && lb.open) {
       lb.close();
+      unlockBodyScroll();
       window.history.pushState({ nmGuard: true }, "");
       return;
     }
@@ -135,7 +183,6 @@ function initDoubleBackGuard() {
       return;
     }
 
-    // If inside Videos or Pictures, Back returns cleanly to Front Page first
     if (state.view !== "home") {
       pauseActiveVideo();
       setView("home", false);
@@ -143,7 +190,6 @@ function initDoubleBackGuard() {
       return;
     }
 
-    // On Front Page, require DOUBLE back gesture within 2.2s to leave the site
     const now = Date.now();
     if (now - state.lastBackPressAt < 2200) {
       state.suppressNextPop = true;
@@ -218,8 +264,8 @@ async function loadData() {
     });
   }
 
-  $("#homePhotoCount").textContent = `${state.photos.length} Photos · Download & Share`;
-  $("#homeVideoCount").textContent = `${state.videos.length} Performances · 144p–1440p`;
+  $("#homePhotoCount").textContent = `${state.photos.length} Photos · Original Quality`;
+  $("#homeVideoCount").textContent = `${state.videos.length} Stage Performances`;
 
   if (state.videos.length > 0) {
     state.activeVideoId = state.videos[0].id;
@@ -232,7 +278,7 @@ async function loadData() {
 }
 
 /* =========================================================
- * VIDEOS — IN-FRAME YOUTUBE DIAL (144p to 1440p)
+ * VIDEOS
  * ========================================================= */
 function pauseActiveVideo() {
   const vid = $("#activeHtmlVideo");
@@ -260,7 +306,7 @@ function renderVideoChips() {
   const wrap = $("#videoChips");
   if (!wrap) return;
   wrap.innerHTML = cats
-    .map((c) => `<button class="chip ${c === state.videoCategory ? "active" : ""}" data-vcat="${c}">${c}</button>`)
+    .map((c) => `<button class="chip ${c === state.videoCategory ? "active" : ""}" data-vcat="${c}" type="button">${c}</button>`)
     .join("");
   wrap.querySelectorAll(".chip").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -292,7 +338,7 @@ function renderVideos() {
         ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(v.youtubeId)}/mqdefault.jpg" alt="" loading="lazy">`
         : `<span>${v.featured ? "FULL" : String(i + 1).padStart(2, "0")}</span>`;
       return `
-        <button class="pl-row ${v.id === state.activeVideoId ? "active" : ""}" data-vid="${v.id}">
+        <button class="pl-row ${v.id === state.activeVideoId ? "active" : ""}" data-vid="${v.id}" type="button">
           <div class="pl-thumb">${thumbHtml}</div>
           <div>
             <div class="pl-title">${escapeHtml(v.title)}</div>
@@ -354,9 +400,7 @@ function renderActivePlayer(video) {
     </div>
 
     <div class="yt-controls">
-      <div class="yt-seek-wrap">
-        <input id="ytSeek" class="yt-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek video" />
-      </div>
+      <input id="ytSeek" class="yt-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek video" />
       <div class="yt-bar-row">
         <div class="yt-left">
           <button id="ytPlayBtn" class="yt-icon-btn" type="button" aria-label="Play/Pause">${ICONS.play}</button>
@@ -401,7 +445,7 @@ function wireInFramePlayer(stage, video) {
 
   const togglePlay = () => {
     if (!vid.src) {
-      showToast("Video link add hone ke baad play hoga.");
+      showToast("Video jald upload hoga!");
       return;
     }
     if (vid.paused) vid.play().catch(() => {});
@@ -428,7 +472,6 @@ function wireInFramePlayer(stage, video) {
     }
   });
 
-  // Tap video area on mobile/desktop to show controls or toggle play
   vid.addEventListener("click", (e) => {
     e.stopPropagation();
     if (stage.classList.contains("settings-open")) {
@@ -437,30 +480,18 @@ function wireInFramePlayer(stage, video) {
     }
     togglePlay();
   });
-
-  centerBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    togglePlay();
-  });
-  playBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    togglePlay();
-  });
-
+  centerBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePlay(); });
+  playBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePlay(); });
   muteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     vid.muted = !vid.muted;
     muteBtn.innerHTML = vid.muted ? ICONS.mute : ICONS.volume;
     showControlsBriefly();
   });
-
   seek.addEventListener("input", () => {
-    if (vid.duration) {
-      vid.currentTime = (Number(seek.value) / 100) * vid.duration;
-    }
+    if (vid.duration) vid.currentTime = (Number(seek.value) / 100) * vid.duration;
     showControlsBriefly();
   });
-
   gearBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     stage.classList.toggle("settings-open");
@@ -478,7 +509,6 @@ function wireInFramePlayer(stage, video) {
     $$("#ytQualityDial .yt-q-opt").forEach((b) => b.classList.toggle("active", b.dataset.q === qId));
     stage.classList.remove("settings-open");
 
-    // If multi-res sources are mapped for this quality, switch smoothly at current time
     const matched = video.sources?.find((s) => s.label.toLowerCase().includes(qId));
     if (matched && matched.url !== vid.src) {
       const t = vid.currentTime;
@@ -502,7 +532,7 @@ function wireInFramePlayer(stage, video) {
 }
 
 /* =========================================================
- * PICTURES GALLERY
+ * PICTURES GALLERY (Clean 2-Button Cards)
  * ========================================================= */
 function applyPhotoFilters() {
   const q = state.search.trim().toLowerCase();
@@ -525,16 +555,16 @@ function applyPhotoFilters() {
 
   const label = $("#photoCountLabel");
   if (state.faceMatches) {
-    label.textContent = `${list.length} Matching Pictures`;
+    label.textContent = `${list.length} Matches`;
     $("#faceBanner").classList.add("show");
-    $("#faceBannerText").textContent = `${list.length} pictures aapke face se match hui`;
+    $("#faceBannerText").textContent = `${list.length} pictures match hui`;
   } else {
     label.textContent = `${list.length} Pictures`;
     $("#faceBanner").classList.remove("show");
   }
 
   if (list.length === 0) {
-    grid.innerHTML = `<div class="empty-state">${state.faceMatches ? "Koi matching picture nahi mili. Dubara clear selfie le kar try karein." : "Koi picture nahi mili."}</div>`;
+    grid.innerHTML = `<div class="empty-state">${state.faceMatches ? "Koi matching picture nahi mili." : "Koi picture nahi mili."}</div>`;
     $("#loadMoreSentinel").textContent = "";
     return;
   }
@@ -561,20 +591,14 @@ function renderNextPhotoBatch() {
     card.innerHTML = `
       <button class="photo-thumb-btn" data-index="${i}" aria-label="Open picture" type="button">
         <img src="${escapeAttr(p.thumb)}" alt="Annual Function Picture" loading="lazy" decoding="async" width="${p.thumbWidth || 480}" height="${p.thumbHeight || 320}">
-        ${match ? `<span class="match-tag">${match.confidence}% Match</span>` : ""}
+        ${match ? `<span class="match-tag">${match.confidence}%</span>` : ""}
       </button>
       <div class="photo-actions">
         <button class="p-dl" data-action="download" data-index="${i}" title="Download Original" type="button">
           ${ICONS.download}<span>Download</span>
         </button>
-        <button class="p-share wa" data-action="wa" data-index="${i}" title="Share on WhatsApp" aria-label="WhatsApp" type="button">
-          ${ICONS.whatsapp}
-        </button>
-        <button class="p-share ig" data-action="ig" data-index="${i}" title="Share on Instagram" aria-label="Instagram" type="button">
-          ${ICONS.instagram}
-        </button>
-        <button class="p-share" data-action="copy" data-index="${i}" title="Copy Link" aria-label="Copy Link" type="button">
-          ${ICONS.link}
+        <button class="p-share-trigger" data-action="share" data-index="${i}" title="Share Picture" aria-label="Share" type="button">
+          ${ICONS.share}
         </button>
       </div>
     `;
@@ -585,7 +609,7 @@ function renderNextPhotoBatch() {
   state.renderedCount = end;
 
   const remaining = state.filteredPhotos.length - state.renderedCount;
-  $("#loadMoreSentinel").textContent = remaining > 0 ? "Neeche scroll karein aur pictures ke liye..." : "";
+  $("#loadMoreSentinel").textContent = remaining > 0 ? "Neeche scroll karein..." : "";
 }
 
 function setupLoadMoreObserver() {
@@ -604,17 +628,93 @@ function setupLoadMoreObserver() {
 }
 
 /* =========================================================
- * LIGHTBOX
+ * SHARE SHEET & IPHONE SAVE SHEET
  * ========================================================= */
+function openShareSheet(photo) {
+  if (!photo) return;
+  state.activeSharePhoto = photo;
+  const dlg = $("#shareSheet");
+  if (!dlg.open) dlg.showModal();
+}
+
+function openIOSSaveSheet(payload) {
+  state.iosCachedSave = payload;
+  const preview = $("#iosSavePreview");
+  const openLink = $("#iosOpenOriginal");
+  const saveBtn = $("#iosSaveBtn");
+
+  preview.src = payload.blobUrl || payload.targetUrl;
+  openLink.href = payload.targetUrl;
+  saveBtn.style.display = payload.file && navigator.canShare && navigator.canShare({ files: [payload.file] }) ? "inline-flex" : "none";
+
+  const dlg = $("#iosSaveDialog");
+  if (!dlg.open) dlg.showModal();
+}
+
+function closeIOSSaveSheet() {
+  const dlg = $("#iosSaveDialog");
+  if (dlg.open) dlg.close();
+  if (state.iosCachedSave?.blobUrl) {
+    const oldUrl = state.iosCachedSave.blobUrl;
+    setTimeout(() => URL.revokeObjectURL(oldUrl), 30000);
+  }
+  state.iosCachedSave = null;
+}
+
+async function triggerDownload(photo, btnEl) {
+  if (!photo) return;
+  if (btnEl) btnEl.disabled = true;
+  try {
+    await downloadOriginalPhoto(photo, showToast, openIOSSaveSheet);
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+/* =========================================================
+ * LIGHTBOX WITH IMAGE-ONLY PINCH-ZOOM, PAN, DOUBLE-TAP & SWIPE
+ * ========================================================= */
+function applyZoomTransform(animate = false) {
+  const img = $("#lbImage");
+  if (!img) return;
+  img.style.transition = animate ? "transform 0.22s cubic-bezier(0.22,1,0.36,1)" : "none";
+  img.style.transform = `translate3d(${zoom.tx}px, ${zoom.ty}px, 0) scale(${zoom.scale})`;
+  const resetBtn = $("#lbZoomReset");
+  if (resetBtn) resetBtn.hidden = zoom.scale <= 1.04;
+}
+
+function clampPan() {
+  const stage = $("#lbStage");
+  const img = $("#lbImage");
+  if (!stage || !img) return;
+  const maxX = Math.max(0, (img.clientWidth * zoom.scale - stage.clientWidth) / 2 + 40);
+  const maxY = Math.max(0, (img.clientHeight * zoom.scale - stage.clientHeight) / 2 + 40);
+  zoom.tx = Math.max(-maxX, Math.min(maxX, zoom.tx));
+  zoom.ty = Math.max(-maxY, Math.min(maxY, zoom.ty));
+}
+
+function resetZoom(animate = true) {
+  zoom.scale = 1;
+  zoom.tx = 0;
+  zoom.ty = 0;
+  applyZoomTransform(animate);
+}
+
 function openLightbox(index) {
   if (index < 0 || index >= state.filteredPhotos.length) return;
   state.lightboxIndex = index;
-  state.lightboxZoomed = false;
+  resetZoom(false);
   updateLightboxContent();
+  lockBodyScroll();
   const dlg = $("#lightboxDialog");
   if (!dlg.open) {
     window.history.pushState({ nmLightbox: true }, "");
     dlg.showModal();
+  }
+  const hint = $("#lbHint");
+  if (hint) {
+    hint.classList.remove("hidden");
+    setTimeout(() => hint.classList.add("hidden"), 2400);
   }
 }
 
@@ -622,16 +722,26 @@ function updateLightboxContent() {
   const p = state.filteredPhotos[state.lightboxIndex];
   if (!p) return;
 
+  resetZoom(false);
   const img = $("#lbImage");
-  img.classList.remove("zoomed");
-  state.lightboxZoomed = false;
+  const badge = $("#lbQualityBadge");
   img.src = p.thumb;
+  badge.textContent = p.originalUrl ? "Loading HD..." : "Preview";
+  badge.classList.remove("hd");
 
   if (p.originalUrl) {
+    const reqId = p.id;
     const hi = new Image();
     hi.onload = () => {
-      if (state.filteredPhotos[state.lightboxIndex]?.id === p.id) {
+      if (state.filteredPhotos[state.lightboxIndex]?.id === reqId) {
         img.src = p.originalUrl;
+        badge.textContent = "Original HD";
+        badge.classList.add("hd");
+      }
+    };
+    hi.onerror = () => {
+      if (state.filteredPhotos[state.lightboxIndex]?.id === reqId) {
+        badge.textContent = "Preview";
       }
     };
     hi.src = p.originalUrl;
@@ -644,6 +754,7 @@ function closeLightbox() {
   const dlg = $("#lightboxDialog");
   if (dlg.open) {
     dlg.close();
+    unlockBodyScroll();
     if (window.history.state?.nmLightbox) {
       state.suppressNextPop = true;
       window.history.back();
@@ -656,6 +767,135 @@ function stepLightbox(delta) {
   if (!len) return;
   state.lightboxIndex = (state.lightboxIndex + delta + len) % len;
   updateLightboxContent();
+}
+
+function getTouchDistance(t1, t2) {
+  const dx = t1.clientX - t2.clientX;
+  const dy = t1.clientY - t2.clientY;
+  return Math.hypot(dx, dy);
+}
+
+function initLightboxGestures() {
+  const dlg = $("#lightboxDialog");
+  const stage = $("#lbStage");
+  if (!dlg || !stage) return;
+
+  // Block Safari's proprietary viewport pinch-zoom inside the lightbox
+  ["gesturestart", "gesturechange", "gestureend"].forEach((evtName) => {
+    dlg.addEventListener(evtName, (e) => {
+      e.preventDefault();
+    }, { passive: false });
+  });
+
+  stage.addEventListener("touchstart", (e) => {
+    if (e.target.closest("button")) return;
+    if (e.touches.length === 2) {
+      zoom.pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+      zoom.pinchStartScale = zoom.scale;
+      zoom.isPanning = false;
+      zoom.isSwiping = false;
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (zoom.scale > 1.05) {
+        zoom.isPanning = true;
+        zoom.isSwiping = false;
+        zoom.panStartX = t.clientX;
+        zoom.panStartY = t.clientY;
+        zoom.panOriginX = zoom.tx;
+        zoom.panOriginY = zoom.ty;
+      } else {
+        zoom.isSwiping = true;
+        zoom.isPanning = false;
+        zoom.swipeStartX = t.clientX;
+        zoom.swipeStartY = t.clientY;
+      }
+    }
+  }, { passive: false });
+
+  stage.addEventListener("touchmove", (e) => {
+    // Always prevent background viewport pinch-zoom or scroll inside stage!
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+      if (zoom.pinchStartDist > 0) {
+        const dist = getTouchDistance(e.touches[0], e.touches[1]);
+        const nextScale = zoom.pinchStartScale * (dist / zoom.pinchStartDist);
+        zoom.scale = Math.max(1, Math.min(4, nextScale));
+        if (zoom.scale <= 1.02) {
+          zoom.tx = 0;
+          zoom.ty = 0;
+        } else {
+          clampPan();
+        }
+        applyZoomTransform(false);
+      }
+      return;
+    }
+
+    if (e.touches.length === 1 && zoom.isPanning && zoom.scale > 1.05) {
+      e.preventDefault();
+      const t = e.touches[0];
+      zoom.tx = zoom.panOriginX + (t.clientX - zoom.panStartX);
+      zoom.ty = zoom.panOriginY + (t.clientY - zoom.panStartY);
+      clampPan();
+      applyZoomTransform(false);
+    } else if (e.touches.length === 1 && zoom.isSwiping) {
+      // Prevent rubber-band scroll behind lightbox while swiping horizontally
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - zoom.swipeStartX) > 10) {
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+
+  stage.addEventListener("touchend", (e) => {
+    if (e.touches.length < 2) {
+      zoom.pinchStartDist = 0;
+      if (zoom.scale < 1.06) resetZoom(true);
+    }
+
+    if (e.touches.length === 0 && zoom.isSwiping) {
+      zoom.isSwiping = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - zoom.swipeStartX;
+      const dy = t.clientY - zoom.swipeStartY;
+
+      // Horizontal swipe -> next/prev photo
+      if (Math.abs(dx) > 55 && Math.abs(dy) < 80 && zoom.scale <= 1.05) {
+        stepLightbox(dx < 0 ? 1 : -1);
+        return;
+      }
+
+      // Quick tap -> double-tap to zoom ONLY the photo
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        const now = Date.now();
+        if (now - zoom.lastTapAt < 280) {
+          zoom.lastTapAt = 0;
+          if (zoom.scale > 1.1) resetZoom(true);
+          else {
+            zoom.scale = 2.4;
+            zoom.tx = 0;
+            zoom.ty = 0;
+            applyZoomTransform(true);
+          }
+        } else {
+          zoom.lastTapAt = now;
+        }
+      }
+    }
+    if (e.touches.length === 0) zoom.isPanning = false;
+  }, { passive: true });
+
+  // Desktop double-click zoom
+  $("#lbImage")?.addEventListener("dblclick", () => {
+    if (zoom.scale > 1.1) resetZoom(true);
+    else {
+      zoom.scale = 2.3;
+      zoom.tx = 0;
+      zoom.ty = 0;
+      applyZoomTransform(true);
+    }
+  });
 }
 
 /* =========================================================
@@ -692,9 +932,7 @@ async function startCamera() {
 
   stopCamera();
   try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("No camera");
-    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("No camera");
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: state.facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
       audio: false
@@ -722,21 +960,16 @@ async function runFaceMatchFromElement(mediaEl) {
   try {
     const faceIndex = await loadFaceIndex();
     if (!faceIndex) {
-      status.textContent = "Face index abhi ready nahi hai (pehle scripts/build_face_index.py run karein).";
+      status.textContent = "Face index abhi ready nahi hai.";
       return;
     }
-
-    await ensureFaceEngine((msg) => {
-      status.textContent = msg;
-    });
+    await ensureFaceEngine((msg) => { status.textContent = msg; });
     status.textContent = "Aapki pictures dhundh rahe hain...";
-
     const descriptor = await detectSelfieDescriptor(mediaEl);
     if (!descriptor) {
-      status.textContent = "Face clear nahi dikha. Thodi roshni me sidha dekh kar dubara try karein.";
+      status.textContent = "Face clear nahi dikha. Thodi roshni me dubara try karein.";
       return;
     }
-
     const matches = matchAgainstIndex(descriptor, faceIndex, 0.56);
     const map = new Map();
     matches.forEach((m) => map.set(m.photoId, m));
@@ -795,10 +1028,7 @@ function escapeHtml(str = "") {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 }
-
-function escapeAttr(str = "") {
-  return escapeHtml(str);
-}
+function escapeAttr(str = "") { return escapeHtml(str); }
 
 /* =========================================================
  * EVENT WIRING
@@ -806,8 +1036,9 @@ function escapeAttr(str = "") {
 function bindEvents() {
   initTheme();
   initDoubleBackGuard();
+  initLightboxGestures();
 
-  // Front page tiles & topbar nav
+  // Front page tiles & navigation
   $("#goPicturesTile")?.addEventListener("click", () => setView("pictures"));
   $("#goVideosTile")?.addEventListener("click", () => setView("videos"));
   $("#brandHomeBtn")?.addEventListener("click", () => {
@@ -836,7 +1067,7 @@ function bindEvents() {
   $("#globalSearch")?.addEventListener("input", (e) => onSearchInput(e.target.value));
   $("#mobileSearch")?.addEventListener("input", (e) => onSearchInput(e.target.value));
 
-  // Video Share
+  // Video share
   $("#videoShareWa")?.addEventListener("click", () => {
     const v = state.videos.find((x) => x.id === state.activeVideoId);
     if (v) shareWhatsApp(v.title, buildVideoShareUrl(v.id), showToast);
@@ -846,7 +1077,7 @@ function bindEvents() {
     if (v) copyToClipboard(buildVideoShareUrl(v.id), showToast);
   });
 
-  // Photo grid clicks
+  // Photo grid delegation
   $("#photoGrid")?.addEventListener("click", (e) => {
     const thumbBtn = e.target.closest(".photo-thumb-btn");
     if (thumbBtn) {
@@ -857,12 +1088,47 @@ function bindEvents() {
     if (!actionBtn) return;
     const p = state.filteredPhotos[Number(actionBtn.dataset.index)];
     if (!p) return;
-    const url = buildPhotoShareUrl(p.id);
-    const act = actionBtn.dataset.action;
-    if (act === "download") downloadOriginalPhoto(p, showToast);
-    else if (act === "wa") shareWhatsApp("Annual Function 2026 Picture", url, showToast);
-    else if (act === "ig") shareInstagram(p, url, showToast);
-    else if (act === "copy") copyToClipboard(url, showToast);
+    if (actionBtn.dataset.action === "download") triggerDownload(p, actionBtn);
+    else if (actionBtn.dataset.action === "share") openShareSheet(p);
+  });
+
+  // Share Sheet actions
+  $("#closeShareSheet")?.addEventListener("click", () => $("#shareSheet").close());
+  $("#shareSheet")?.addEventListener("click", (e) => {
+    if (e.target === $("#shareSheet")) $("#shareSheet").close();
+  });
+  $("#sheetWa")?.addEventListener("click", () => {
+    const p = state.activeSharePhoto;
+    if (p) shareWhatsApp("Annual Function 2026 Picture", buildPhotoShareUrl(p.id), showToast);
+    $("#shareSheet").close();
+  });
+  $("#sheetIg")?.addEventListener("click", () => {
+    const p = state.activeSharePhoto;
+    if (p) shareInstagram(p, buildPhotoShareUrl(p.id), showToast);
+    $("#shareSheet").close();
+  });
+  $("#sheetCopy")?.addEventListener("click", () => {
+    const p = state.activeSharePhoto;
+    if (p) copyToClipboard(buildPhotoShareUrl(p.id), showToast);
+    $("#shareSheet").close();
+  });
+
+  // iPhone Save Sheet actions (fresh synchronous gesture!)
+  $("#closeIosSave")?.addEventListener("click", closeIOSSaveSheet);
+  $("#iosSaveDialog")?.addEventListener("click", (e) => {
+    if (e.target === $("#iosSaveDialog")) closeIOSSaveSheet();
+  });
+  $("#iosSaveBtn")?.addEventListener("click", async () => {
+    const cached = state.iosCachedSave;
+    if (!cached?.file || !navigator.share) return;
+    try {
+      await navigator.share({ files: [cached.file], title: cached.filename });
+      closeIOSSaveSheet();
+    } catch (err) {
+      if (err && err.name !== "AbortError") {
+        showToast("Photo par ungli dabaye rakhein aur 'Add to Photos' dabayein.");
+      }
+    }
   });
 
   $("#clearFaceFilter")?.addEventListener("click", () => {
@@ -870,7 +1136,7 @@ function bindEvents() {
     applyPhotoFilters();
   });
 
-  // Camera Modal
+  // Camera modal
   $("#cameraFab")?.addEventListener("click", openFaceModal);
   $("#closeFaceModal")?.addEventListener("click", closeFaceModal);
   $("#captureSelfieBtn")?.addEventListener("click", handleCaptureClick);
@@ -895,39 +1161,19 @@ function bindEvents() {
     img.src = URL.createObjectURL(file);
   });
 
-  // Lightbox
+  // Lightbox buttons
   $("#lbClose")?.addEventListener("click", closeLightbox);
   $("#lbPrev")?.addEventListener("click", () => stepLightbox(-1));
   $("#lbNext")?.addEventListener("click", () => stepLightbox(1));
-  $("#lbImage")?.addEventListener("click", () => {
-    state.lightboxZoomed = !state.lightboxZoomed;
-    $("#lbImage").classList.toggle("zoomed", state.lightboxZoomed);
-  });
-  $("#lbDownload")?.addEventListener("click", () => {
+  $("#lbZoomReset")?.addEventListener("click", () => resetZoom(true));
+  $("#lbDownload")?.addEventListener("click", (e) => {
     const p = state.filteredPhotos[state.lightboxIndex];
-    if (p) downloadOriginalPhoto(p, showToast);
+    if (p) triggerDownload(p, e.currentTarget);
   });
-  $("#lbWa")?.addEventListener("click", () => {
+  $("#lbShareOpen")?.addEventListener("click", () => {
     const p = state.filteredPhotos[state.lightboxIndex];
-    if (p) shareWhatsApp("Annual Function 2026 Picture", buildPhotoShareUrl(p.id), showToast);
+    if (p) openShareSheet(p);
   });
-  $("#lbIg")?.addEventListener("click", () => {
-    const p = state.filteredPhotos[state.lightboxIndex];
-    if (p) shareInstagram(p, buildPhotoShareUrl(p.id), showToast);
-  });
-  $("#lbCopy")?.addEventListener("click", () => {
-    const p = state.filteredPhotos[state.lightboxIndex];
-    if (p) copyToClipboard(buildPhotoShareUrl(p.id), showToast);
-  });
-
-  let touchStartX = 0;
-  $("#lbStage")?.addEventListener("touchstart", (e) => {
-    touchStartX = e.changedTouches[0].screenX;
-  }, { passive: true });
-  $("#lbStage")?.addEventListener("touchend", (e) => {
-    const dx = e.changedTouches[0].screenX - touchStartX;
-    if (Math.abs(dx) > 55) stepLightbox(dx < 0 ? 1 : -1);
-  }, { passive: true });
 
   window.addEventListener("keydown", (e) => {
     const dlg = $("#lightboxDialog");

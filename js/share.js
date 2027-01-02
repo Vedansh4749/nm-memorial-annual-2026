@@ -1,7 +1,16 @@
 /**
- * Direct sharing helpers for WhatsApp, Instagram, Web Share API, and Copy Link.
+ * Direct sharing & reliable cross-platform original photo downloads
+ * (including iPhone / iPad Safari support via synchronous cached Web Share Sheet).
  */
 import { SITE_CONFIG } from "./config.js";
+
+export function isIOSDevice() {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
 
 export function buildPhotoShareUrl(photoId) {
   return `${SITE_CONFIG.shareBaseUrl}#photo=${encodeURIComponent(photoId)}`;
@@ -25,10 +34,10 @@ export async function copyToClipboard(text, toastFn) {
       document.execCommand("copy");
       ta.remove();
     }
-    toastFn?.("Link copied to clipboard!");
+    toastFn?.("Link copied!");
     return true;
   } catch {
-    toastFn?.("Could not copy link. Please copy manually.");
+    toastFn?.("Link copy nahi ho paya. Please manually copy karein.");
     return false;
   }
 }
@@ -37,38 +46,37 @@ export function shareWhatsApp(title, url, toastFn) {
   const msg = `${title}\n${SITE_CONFIG.schoolName} — ${SITE_CONFIG.eventTitle}\n${url}`;
   const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
   window.open(waUrl, "_blank", "noopener,noreferrer");
-  toastFn?.("Opening WhatsApp share...");
+  toastFn?.("WhatsApp open ho raha hai...");
 }
 
-/**
- * Instagram does not provide a direct web URL intent for prefilled photo posting,
- * so on mobile we use native Web Share API (with actual image file when possible)
- * so Instagram appears straight in the share sheet, and on desktop we copy the link
- * and open Instagram cleanly as a fallback.
- */
 export async function shareInstagram(photo, url, toastFn) {
-  const text = `${SITE_CONFIG.schoolName} — ${SITE_CONFIG.eventTitle} (${photo.filename})\n${url}`;
+  const text = `${SITE_CONFIG.schoolName} — ${SITE_CONFIG.eventTitle}\n${url}`;
 
   if (navigator.share) {
     try {
       const imageUrl = photo.originalUrl || photo.thumb;
-      let files = undefined;
+      let files;
       if (navigator.canShare && imageUrl && !imageUrl.startsWith("file:")) {
         try {
           const resp = await fetch(imageUrl, { mode: "cors" });
           if (resp.ok) {
             const blob = await resp.blob();
-            const file = new File([blob], photo.filename || "nm-school-2026.jpg", { type: blob.type || "image/jpeg" });
+            const file = new File([blob], photo.filename || "nm-school-2026.jpg", {
+              type: blob.type || "image/jpeg"
+            });
             if (navigator.canShare({ files: [file] })) {
               files = [file];
             }
           }
         } catch {
-          // Cross-origin or offline — fall back to sharing URL/text
+          // fall back to URL share
         }
       }
-      await navigator.share(files ? { title: photo.filename, text, files } : { title: photo.filename, text, url });
-      toastFn?.("Shared!");
+      await navigator.share(
+        files
+          ? { title: photo.filename, text, files }
+          : { title: photo.filename, text, url }
+      );
       return;
     } catch (err) {
       if (err && err.name === "AbortError") return;
@@ -76,21 +84,70 @@ export async function shareInstagram(photo, url, toastFn) {
   }
 
   await copyToClipboard(url, null);
-  toastFn?.("Link copied! Paste it in Instagram Story/DM.");
+  toastFn?.("Link copied! Instagram me paste kar dein.");
   window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
 }
 
-export async function downloadOriginalPhoto(photo, toastFn) {
+/**
+ * Reliable download for iPhone/iPad (iOS Safari), Android, and Desktop.
+ * On iOS, Safari blocks async <a download> after fetch() loses the user gesture.
+ * So we:
+ *  1) Fetch the original full-size JPG as a Blob & File
+ *  2) Try navigator.share({ files: [file] }) (shows native "Save Image" to Photos)
+ *  3) If Safari says NotAllowedError (gesture expired during large download),
+ *     call `onIOSFallback({ file, blobUrl, targetUrl, filename })` which opens a
+ *     one-tap Save Sheet where tapping "Save to Photos" runs synchronously with a fresh gesture!
+ */
+export async function downloadOriginalPhoto(photo, toastFn, onIOSFallback) {
   const targetUrl = photo.downloadUrl || photo.originalUrl || photo.thumb;
   const filename = photo.filename || `${photo.id}.jpg`;
 
-  if (!photo.downloadUrl && !photo.originalUrl) {
-    toastFn?.("Downloading preview thumbnail (link Google Drive for full-size original).");
-  } else {
-    toastFn?.(`Downloading ${filename}...`);
+  if (isIOSDevice()) {
+    toastFn?.("Original photo ready ho rahi hai...");
+    try {
+      const resp = await fetch(targetUrl, { mode: "cors" });
+      if (!resp.ok) throw new Error("fetch failed");
+      const blob = await resp.blob();
+      const file = new File([blob], filename, { type: blob.type || "image/jpeg" });
+      const blobUrl = URL.createObjectURL(blob);
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+          return;
+        } catch (shareErr) {
+          if (shareErr && shareErr.name === "AbortError") {
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            return;
+          }
+          // Gesture expired (NotAllowedError) or share rejected -> show fresh-tap sheet!
+          if (onIOSFallback) {
+            onIOSFallback({ file, blobUrl, targetUrl, filename });
+            return;
+          }
+        }
+      }
+
+      if (onIOSFallback) {
+        onIOSFallback({ file, blobUrl, targetUrl, filename });
+        return;
+      }
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+      return;
+    } catch {
+      if (onIOSFallback) {
+        onIOSFallback({ file: null, blobUrl: null, targetUrl, filename });
+      } else {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+        toastFn?.("Photo open ho gayi — dabaye rakhein aur 'Save to Photos' dabayein.");
+      }
+      return;
+    }
   }
 
-  // Try CORS blob download first so cross-origin raw URLs save directly instead of opening a tab
+  // Android & Desktop: direct CORS blob download (saves cleanly to Downloads folder)
+  toastFn?.(`Downloading ${filename}...`);
   try {
     const resp = await fetch(targetUrl, { mode: "cors" });
     if (resp.ok) {
@@ -103,13 +160,13 @@ export async function downloadOriginalPhoto(photo, toastFn) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      toastFn?.("Saved to Downloads!");
       return;
     }
   } catch {
-    // Fall back to direct anchor link (e.g. Google Drive or non-CORS host)
+    // Fallback for non-CORS hosts
   }
 
-  // Fallback for non-CORS external hosts
   const a = document.createElement("a");
   a.href = targetUrl;
   a.target = "_blank";
